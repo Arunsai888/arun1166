@@ -1,0 +1,61 @@
+from flask import Flask, request
+
+app = Flask(__name__)
+
+website = "SecureLoginSystem"
+
+users = ["admin", "user1", "user2"]
+passwords = ["admin123", "pass1", "pass2"]
+
+failed_count = {}
+blocked_users = []
+
+@app.route("/", methods=["GET", "POST"])
+def login():
+    message = ""
+
+    if request.method == "POST":
+        u = request.form["username"]
+        p = request.form["password"]
+
+        if u in blocked_users:
+            message = "User already blocked"
+
+        else:
+            if u in users:
+                pos = users.index(u)
+
+                if passwords[pos] == p:
+                    message = "Login successful"
+                    failed_count[u] = 0
+
+                else:
+                    if u in failed_count:
+                        failed_count[u] += 1
+                    else:
+                        failed_count[u] = 1
+
+                    if failed_count[u] == 1:
+                        message = "Wrong password. Warning: 2 attempts left"
+
+                    elif failed_count[u] == 2:
+                        message = "Wrong password. Final warning: 1 attempt left"
+
+                    elif failed_count[u] >= 3:
+                        blocked_users.append(u)
+                        message = "Suspicious activity detected. User blocked."
+
+            else:
+                message = "User not found"
+
+    return f"""
+    <h2>Website : {website}</h2>
+    <form method="post">
+        Username : <input name="username"><br><br>
+        Password : <input type="password" name="password"><br><br>
+        <input type="submit" value="Login">
+    </form>
+    <p>{message}</p>
+    """
+
+app.run()
